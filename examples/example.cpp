@@ -50,6 +50,11 @@ int main() {
       auto test_timing = ThreadTimers::counter<"test_full">::counter<
           "second_part">::ScopeCounter();
       code_under_test();
+      {
+        auto test_timing = ThreadTimers::counter<"test_full">::counter<
+          "second_part">::counter<"more">::ScopeCounter();
+        code_under_test();
+      }
     }
   });
 
@@ -71,7 +76,9 @@ int main() {
   auto timing_thread = ThreadTimers::nametree_to_record_std<
       perf_records::NameTreeNode<"setup">,
       perf_records::NameTreeNode<"test_full",
-                                 perf_records::NameTreeNode<"second_part">>,
+        perf_records::NameTreeNode<"second_part",
+          perf_records::NameTreeNode<"more">
+        >>,
       // perf_records::NameTreeNode<"test_full">, // no need for this one
       perf_records::NameTreeNode<"also_full">>();
   std::cerr << timing_thread;
