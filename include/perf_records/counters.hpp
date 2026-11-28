@@ -198,6 +198,15 @@ struct Counters {
   static constexpr inline bool is_disabled_ =
       requires { is_disabled(CountersEnabledState<t_name>{}); };
 
+  static constexpr bool check_is_disabled(void) {
+    if constexpr(std::is_same<typename this_counters_type::parent_t, impl::EmptyT>::value) {
+      return is_disabled_<>;
+    }
+    else {
+      return is_disabled_<> || this_counters_type::parent_t::template is_disabled_<>;
+    }
+  }
+
   template <typename T>
   struct Disabler {
     // define the friend function to set the STMP state
@@ -206,13 +215,13 @@ struct Counters {
 
   template <typename InpT>
   static void set(const InpT& inp) {
-    if constexpr (is_disabled_<>) return;
+    if constexpr (check_is_disabled()) return;
     data = counters_type::input_proc(inp);
   }
 
   template <typename InpT>
   static void increment(const InpT& inp) {
-    if constexpr (is_disabled_<>) return;
+    if constexpr (check_is_disabled()) return;
 
     if constexpr (counters_type::optional_or_data_t::using_optional) {
       if (!data.has_value()) {
@@ -236,7 +245,7 @@ struct Counters {
 
   template <typename InpT>
   static auto increment_current_diff(const InpT& inp_offset) {
-    if constexpr (is_disabled_<>) decltype(get_current()){};
+    if constexpr (check_is_disabled()) decltype(get_current()){};
 
     auto current = get_current();
     const auto diff = current - inp_offset;
@@ -269,7 +278,7 @@ struct Counters {
         : count_at_scope_start{start_count} {};
 
     ~ScopeCounter() {
-      if constexpr (is_disabled_<>) return;
+      if constexpr (check_is_disabled()) return;
 
       const auto increment_in_scope =
           counters_type::current_count_getter() - count_at_scope_start;
@@ -295,7 +304,7 @@ struct Counters {
           count_at_scope_start{start_count} {};
 
     ~ScopeCounterConditional() {
-      if constexpr (is_disabled_<>) return;
+      if constexpr (check_is_disabled()) return;
 
       if (!m_do_increment_counter) return;
 
@@ -360,7 +369,7 @@ struct Counters {
   static void print_is_disabled(void) {
     // TODO: just testing the STMP disabling:
     std::cout << "Counters " << t_name
-              << " is_disabled = " << is_disabled_<> << "\n";
+              << " is_disabled = " << check_is_disabled() << "\n";
   }
 };
 
