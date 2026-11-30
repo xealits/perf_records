@@ -6,8 +6,23 @@ if (NOT DEFINED CMAKE_CXX_STANDARD)
   set(CMAKE_CXX_STANDARD 23)
 endif()
 
+# common CMake defaults (user can override them)
+# and IDE-like tasks (user can override them too):
+# writing build/.gitignore, .clangd, etc
 if(PROJECT_IS_TOP_LEVEL)
-  include(cmake/GitIgnoreBuilds.cmake)
+  if(NOT DEFINED CMAKE_EXPORT_COMPILE_COMMANDS)
+    set(CMAKE_EXPORT_COMPILE_COMMANDS ON CACHE BOOL "" FORCE)
+  endif()
+
+  if(NOT DEFINED perf_records_IDE_HELPERS)
+    message(STATUS "${PROJECT_NAME} > setting default perf_records_IDE_HELPERS")
+    set(perf_records_IDE_HELPERS "GIT_IGNORE_BUILDS=ON" CACHE STRING "" FORCE)
+  endif()
+endif()
+
+if(DEFINED perf_records_IDE_HELPERS)
+  include(cmake/IdeHelpers.cmake)
+  _perf_records_apply_ide_helpers(perf_records_IDE_HELPERS)
 endif()
 
 # project config settings
