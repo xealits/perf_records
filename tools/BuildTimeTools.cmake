@@ -31,27 +31,6 @@ ExternalProject_Add(pmu_tool_proj
     BUILD_BYPRODUCTS "${GEN_PMU_EXE}"
 )
 
-## helper function to generate a header for any Intel CPUID Family Model
-#function(add_perfmon_dump OUT_VAR JSON_FILE HEADER_NAME MAP_NAME)
-#    #set(OUT_HEADER "${CMAKE_CURRENT_BINARY_DIR}/generated/${HEADER_NAME}")
-#    add_custom_command(
-#        #OUTPUT "${OUT_HEADER}"
-#        COMMAND "${GEN_PMU_EXE}" "${PATH_TO_PERFMON_DIR}" "${MAP_NAME}" "${GEN_HEADER_PATH}"
-#        DEPENDS pmu_tool_proj "${JSON_FILE}"
-#        COMMENT "Generating ${HEADER_NAME} from ${JSON_FILE}"
-#        VERBATIM
-#    )
-#    set(${OUT_VAR} "${OUT_HEADER}" PARENT_SCOPE)
-#endfunction()
-#
-## 3. Generate your header(s) and attach to your C++ target
-#add_perfmon_dump(
-#    GRACEMONT_HDR
-#    "${CMAKE_CURRENT_SOURCE_DIR}/data/gracemont_core.json"
-#    "gracemont_events.hpp"
-#    "known_events_gracemont"
-#)
-
 add_custom_command(
     OUTPUT "${GEN_HEADER_PATH}" # to trigger the command a target must include the header in its sources
     COMMAND "${GEN_PMU_EXE}" "${PATH_TO_PERFMON_DIR}" "${PERFMON_FAMILY_MODEL}" "${MAP_NAME}" "${GEN_HEADER_PATH}"
