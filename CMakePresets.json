@@ -38,6 +38,21 @@
       }
     },
     {
+      "name": "default_no_helpers",
+      "description": "Debug build no Ide helpers",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "CMAKE_CXX_COMPILER": "clang++",
+        "perf_records_IDE_HELPERS": ""
+      },
+      "environment": {
+        "CC": "clang",
+        "CXX": "clang++"
+      }
+    },
+    {
       "name": "test_non_std_build_dir",
       "description": "Non-standard build dir",
       "generator": "Ninja",

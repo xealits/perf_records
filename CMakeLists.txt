@@ -20,7 +20,7 @@ if(PROJECT_IS_TOP_LEVEL)
   endif()
 endif()
 
-if(DEFINED perf_records_IDE_HELPERS)
+if(perf_records_IDE_HELPERS)
   include(cmake/IdeHelpers.cmake)
   _perf_records_apply_ide_helpers(perf_records_IDE_HELPERS)
 endif()
