@@ -9,21 +9,7 @@ endif()
 # common CMake defaults (user can override them)
 # and IDE-like tasks (user can override them too):
 # writing build/.gitignore, .clangd, etc
-if(PROJECT_IS_TOP_LEVEL)
-  if(NOT DEFINED CMAKE_EXPORT_COMPILE_COMMANDS)
-    set(CMAKE_EXPORT_COMPILE_COMMANDS ON CACHE BOOL "" FORCE)
-  endif()
-
-  if(NOT DEFINED perf_records_IDE_HELPERS)
-    message(STATUS "${PROJECT_NAME} > setting default perf_records_IDE_HELPERS")
-    set(perf_records_IDE_HELPERS "GIT_IGNORE_BUILDS=ON;WRITE_CLANGD_CONFIG=ON" CACHE STRING "" FORCE)
-  endif()
-endif()
-
-if(perf_records_IDE_HELPERS)
-  include(cmake/IdeHelpers.cmake)
-  _perf_records_apply_ide_helpers(perf_records_IDE_HELPERS)
-endif()
+include(cmake/ide_helpers_script.cmake)
 
 # project config settings
 # override these variable to change the config
