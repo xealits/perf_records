@@ -16,7 +16,7 @@ if(PROJECT_IS_TOP_LEVEL)
 
   if(NOT DEFINED perf_records_IDE_HELPERS)
     message(STATUS "${PROJECT_NAME} > setting default perf_records_IDE_HELPERS")
-    set(perf_records_IDE_HELPERS "GIT_IGNORE_BUILDS=ON" CACHE STRING "" FORCE)
+    set(perf_records_IDE_HELPERS "GIT_IGNORE_BUILDS=ON;WRITE_CLANGD_CONFIG=ON" CACHE STRING "" FORCE)
   endif()
 endif()
 

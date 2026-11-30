@@ -36,6 +36,20 @@
         "CC": "clang",
         "CXX": "clang++"
       }
+    },
+    {
+      "name": "test_non_std_build_dir",
+      "description": "Non-standard build dir",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/test_ide_helpers/",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "CMAKE_CXX_COMPILER": "clang++"
+      },
+      "environment": {
+        "CC": "clang",
+        "CXX": "clang++"
+      }
     }
   ],
 
