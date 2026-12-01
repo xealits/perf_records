@@ -21,8 +21,8 @@ option(PERF_RECORDS_BUILD_EXAMPLES "" ${PROJECT_IS_TOP_LEVEL})
 option(PERF_RECORDS_BUILD_TESTS "" ${PROJECT_IS_TOP_LEVEL})
 
 # project config setting functions
-# first variable - user input
-# the rest (if any) - what the function defines for the project
+# first variable name - a cache variable for the project configuration
+# the rest (if any) - what the function sets for the project
 include(cmake/settings.cmake)
 
 # and IDE-like tasks (user can override them too):
