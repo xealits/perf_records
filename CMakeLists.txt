@@ -1,5 +1,6 @@
 cmake_minimum_required(VERSION 3.28..4)
 project(perf_records LANGUAGES CXX)
+include(CTest)
 
 # the cxx_standard if it is not set by the project user
 if (NOT DEFINED CMAKE_CXX_STANDARD)
@@ -15,6 +16,9 @@ if(NOT DEFINED CMAKE_COMPILE_WARNING_AS_ERROR)
     set(CMAKE_COMPILE_WARNING_AS_ERROR ${PROJECT_IS_TOP_LEVEL})
     message(STATUS "${PROJECT_NAME} > CMAKE_COMPILE_WARNING_AS_ERROR ${CMAKE_COMPILE_WARNING_AS_ERROR}")
 endif()
+
+option(PERF_RECORDS_BUILD_EXAMPLES "" ${PROJECT_IS_TOP_LEVEL})
+option(PERF_RECORDS_BUILD_TESTS "" ${PROJECT_IS_TOP_LEVEL})
 
 # project config setting functions
 # first variable - user input
@@ -66,8 +70,12 @@ endif()
 message(STATUS "${PROJECT_NAME} > in directory ${CMAKE_CURRENT_LIST_DIR} adding include/perf_records")
 add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/include/perf_records")
 
-option(PERF_RECORDS_BUILD_EXAMPLES "" ${PROJECT_IS_TOP_LEVEL})
 if(PERF_RECORDS_BUILD_EXAMPLES)
     message(STATUS "${PROJECT_NAME} > adding examples directory ${CMAKE_CURRENT_LIST_DIR}/examples")
     add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/examples")
+endif()
+
+if(BUILD_TESTING AND PERF_RECORDS_BUILD_TESTS)
+    message(STATUS "${PROJECT_NAME} > building tests in ${CMAKE_CURRENT_LIST_DIR}/tests")
+    add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/tests")
 endif()

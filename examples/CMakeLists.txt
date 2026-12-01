@@ -14,8 +14,7 @@ if(perf_records_dump_perfmon STREQUAL "GenuineIntel-6-BE")
     target_link_libraries(example_perf_gracemont PRIVATE "${PERFMON_HEADER_TARGET}")
 endif()
 
-include(CTest)
-if(CMAKE_PROJECT_NAME STREQUAL PROJECT_NAME AND BUILD_TESTING)
+if(PROJECT_IS_TOP_LEVEL AND BUILD_TESTING)
 message(STATUS "${PROJECT_NAME} > adding CTest workflow_session_example")
 add_test(
     NAME workflow_session_example
