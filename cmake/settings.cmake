@@ -8,7 +8,7 @@ function(_perf_records_set_ide_helpers_configs configs_var)
 
     if(${configs_var})
         include(${CMAKE_CURRENT_FUNCTION_LIST_DIR}/IdeHelpers.cmake)
-        _perf_records_apply_ide_helpers(${configs_var})
+        _perf_records_apply_ide_helpers("${${configs_var}}")
     endif()
 endfunction()
 

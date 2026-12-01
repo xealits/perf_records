@@ -30,7 +30,7 @@
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug",
         "CMAKE_CXX_COMPILER": "clang++",
-        "perf_records_dump_perfmon": "GenuineIntel-6-BE"
+        "PERF_RECORDS_DUMP_PERFMON": "GenuineIntel-6-BE"
       },
       "environment": {
         "CC": "clang",
@@ -45,7 +45,7 @@
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug",
         "CMAKE_CXX_COMPILER": "clang++",
-        "perf_records_IDE_HELPERS": ""
+        "PERF_RECORDS_IDE_HELPERS": ""
       },
       "environment": {
         "CC": "clang",

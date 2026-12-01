@@ -1,6 +1,6 @@
 function(_perf_records_get settings_map key out_var)
     set(result "")
-    foreach(entry in LISTS ${${settings_map}})
+    foreach(entry in LISTS ${settings_map})
         if(entry MATCHES "^${key}=(.*)$")
             set(result "${CMAKE_MATCH_1}")
             break()
@@ -19,7 +19,7 @@ function(_perf_records_has settings_map key out_var)
 endfunction()
 
 function(_perf_records_apply_ide_helpers ide_helpers_settings)
-    message(STATUS "${PROJECT_NAME} > running _perf_records_apply_ide_helpers with ${${ide_helpers_settings}}")
+    message(STATUS "${PROJECT_NAME} > running _perf_records_apply_ide_helpers with ${ide_helpers_settings}")
 
     _perf_records_get("${ide_helpers_settings}" GIT_IGNORE_BUILDS git_ignore_builds)
     if(git_ignore_builds AND NOT CMAKE_BINARY_DIR STREQUAL CMAKE_SOURCE_DIR)
