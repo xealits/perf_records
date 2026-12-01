@@ -31,7 +31,7 @@ catch_discover_tests(unit_tests
     PROPERTIES LABELS "unit"
 )
 
-add_custom_target(autorun_tests
+add_custom_target(run_unit_tests
     COMMAND ${CMAKE_CTEST_COMMAND} -L "unit" --output-on-failure -j 4
     DEPENDS unit_tests
     WORKING_DIRECTORY ${CMAKE_BINARY_DIR}

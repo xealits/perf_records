@@ -2,3 +2,5 @@ compile_commands.json
 .clangd
 .cache/
 .theia/
+.doit.db
+__pycache__/
