@@ -155,13 +155,14 @@ struct NameTreeNode {
   static constexpr inline impl::TypePack<Subnodes...> subnodes_t{};
 };
 
-template<class CountersT>
+template <class CountersT>
 constexpr bool check_is_disabled(void) {
   constexpr bool am_i_disabled = CountersT::template is_disabled_<>;
   using ParentCountersT = CountersT::parent_t;
-  constexpr bool it_is_top_counter = std::is_same<ParentCountersT, impl::EmptyT>::value;
+  constexpr bool it_is_top_counter =
+      std::is_same<ParentCountersT, impl::EmptyT>::value;
 
-  if constexpr(am_i_disabled || it_is_top_counter) {
+  if constexpr (am_i_disabled || it_is_top_counter) {
     return am_i_disabled;
   }
 
@@ -175,11 +176,11 @@ template <typename CounterOptionalOrDataT,
           impl::CountersTypeOptionalParameters params =
               impl::CountersTypeOptionalParameters<>{}>
 struct CountersDataType {
-  //using parent_t = ParentCounterT;
-  using optional_or_data_t =
-      std::conditional<impl::is_instance_of_v<CounterOptionalOrDataT, impl::OptionalOrBare>,
-                       CounterOptionalOrDataT,
-                       impl::OptionalOrBare<CounterOptionalOrDataT>>::type;
+  // using parent_t = ParentCounterT;
+  using optional_or_data_t = std::conditional<
+      impl::is_instance_of_v<CounterOptionalOrDataT, impl::OptionalOrBare>,
+      CounterOptionalOrDataT,
+      impl::OptionalOrBare<CounterOptionalOrDataT>>::type;
   static inline constexpr bool using_optional =
       impl::is_instance_of_v<CounterOptionalOrDataT, std::optional>;
   static inline auto optional_params = params;
@@ -189,10 +190,9 @@ struct CountersDataType {
   using current_count_t = decltype(current_count_getter());
 };
 
-//template <CounterNameT t_name, typename counters_type>
-template <CounterNameT t_name,
-  typename counters_type,
-  typename parent_type = impl::EmptyT>
+// template <CounterNameT t_name, typename counters_type>
+template <CounterNameT t_name, typename counters_type,
+          typename parent_type = impl::EmptyT>
 struct Counters {
   using this_t = Counters<t_name, counters_type, parent_type>;
   using parent_t = parent_type;
@@ -200,7 +200,8 @@ struct Counters {
   static inline CounterNameT name = t_name;
   static inline counters_type::optional_or_data_t::type data{};
 
-  template <CounterNameT subcount_name, typename subcount_counters_type = counters_type>
+  template <CounterNameT subcount_name,
+            typename subcount_counters_type = counters_type>
   using counter = Counters<subcount_name, subcount_counters_type, this_t>;
 
   // test whether it is disabled

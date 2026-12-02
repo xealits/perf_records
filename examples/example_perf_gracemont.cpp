@@ -2,10 +2,12 @@
 #include <thread>
 
 #include "perf_records/events_map.hpp"
-#include "perf_records/perf_counters.hpp"
 #include "perf_records/events_map_raw_testing.hpp"
+#include "perf_records/perf_counters.hpp"
 
-using PerfCounter = perf_records::PerfCounter<perf_records::perf_events_basic, perf_records::perf_events_raw_testing>;
+using PerfCounter =
+    perf_records::PerfCounter<perf_records::perf_events_basic,
+                              perf_records::perf_events_raw_testing>;
 
 struct AppStats {
   unsigned long long counter{0};
@@ -31,7 +33,7 @@ int main() {
   // count1.add_counter("cpu-cycles");
   // count1.add_counter("cache-references");
   // count1.add_counter("cache-misses");
-  count1.add_counter("CPU_CLK_UNHALTED.CORE_P"); //("cpu-cycles");
+  count1.add_counter("CPU_CLK_UNHALTED.CORE_P");  //("cpu-cycles");
   // count1.add_counter("LONGEST_LAT_CACHE.REFERENCE"); //("cache-references");
 
   // count1.add_group(

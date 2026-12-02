@@ -34,7 +34,6 @@ int main() {
   PerfCounter count_th{};
   count_th.add_counter("PERF_COUNT_HW_INSTRUCTIONS");
   count_th.add_counter("PERF_COUNT_HW_CPU_CYCLES");
-  
 
   auto thr = std::thread([&count_th](void) {
     count_th.start_count();
