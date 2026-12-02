@@ -1,6 +1,12 @@
 function(_perf_records_set_ide_helpers_configs configs_var)
     if(PROJECT_IS_TOP_LEVEL)
-        set(${configs_var} "GIT_IGNORE_BUILDS=ON;WRITE_CLANGD_CONFIG=ON" CACHE STRING "")
+        # configuring the project itself and not from a ctest script
+        if (NOT DEFINED ENV{DASHBOARD_TEST_FROM_CTEST})
+            set(${configs_var} "GIT_IGNORE_BUILDS=ON;WRITE_CLANGD_CONFIG=ON" CACHE STRING "")
+        # configuring the project from a ctest script
+        else()
+            set(${configs_var} "GIT_IGNORE_BUILDS=ON" CACHE STRING "")
+        endif()
     else()
         set(${configs_var} "" CACHE STRING "")
     endif()
