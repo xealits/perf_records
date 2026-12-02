@@ -98,6 +98,9 @@ def current_binary_dir():
 
 def task_autorun_tests():
     binary_dir = current_binary_dir()
+    # I only build the binary directory and do not re-run the config preset
+    # in order to make the rebuild and retest loop faster in the steady state.
+    # Theia runs the configuration preset when it is changed.
     cmake_cmd = f"cmake --build {binary_dir} --target run_unit_tests"
     print(cmake_cmd)
     return {

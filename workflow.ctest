@@ -10,14 +10,17 @@ set(CTEST_BUILD_NAME "local-build")
 
 set(CTEST_CMAKE_GENERATOR "Ninja")
 
+ctest_empty_binary_directory(${CTEST_BINARY_DIRECTORY})
 ctest_start("Workflow Test")
 
-ctest_configure(OPTIONS "-DCMAKE_CXX_COMPILER=clang++")
+ctest_configure(OPTIONS
+  "-DCMAKE_CXX_COMPILER=clang++;-DPERF_RECORDS_IDE_HELPERS=GIT_IGNORE_BUILDS=ON"
+)
 
 ctest_build(TARGET "example")
 
 ctest_test(
-  BUILD "${CTEST_BINARY_DIRECTORY}/examples"
+  BUILD "${CTEST_BINARY_DIRECTORY}/"
   PARALLEL_LEVEL 6
   INCLUDE "^workflow_session_example$"
 )
