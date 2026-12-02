@@ -6,7 +6,7 @@
 
 using Clock = std::chrono::steady_clock;
 
-using timers_t = perf_records::CountersType<
+using timers_t = perf_records::CountersDataType<
     std::chrono::microseconds,
     {.input_proc =
          [](const auto& duration) {

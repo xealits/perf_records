@@ -131,24 +131,6 @@ struct CountersTypeOptionalParameters {
   // using current_count_t = decltype(current_count_getter());
 };
 
-template <typename ParentCounterT, typename CounterOptionalOrDataT,
-          CountersTypeOptionalParameters params =
-              CountersTypeOptionalParameters<>{}>
-struct CountersType {
-  using parent_t = ParentCounterT;
-  using optional_or_data_t =
-      std::conditional<is_instance_of_v<CounterOptionalOrDataT, OptionalOrBare>,
-                       CounterOptionalOrDataT,
-                       OptionalOrBare<CounterOptionalOrDataT>>::type;
-  static inline constexpr bool using_optional =
-      is_instance_of_v<CounterOptionalOrDataT, std::optional>;
-  static inline auto optional_params = params;
-  static inline auto input_proc = params.input_proc;
-  static inline auto current_count_getter = params.current_count_getter;
-  // using current_count_t = params::current_count_t;
-  using current_count_t = decltype(current_count_getter());
-};
-
 // a starting point for parent types
 struct EmptyT {};
 };  // namespace impl
@@ -158,10 +140,10 @@ using CounterNameT = impl::FixedString<32>;
 // STMP tracker of the enabled state of the Counters
 // TODO: just a single name is wrong - the counters are nested
 // pass the full type or whatever - I'm just testing it now
-template <CounterNameT name>
+template <typename CounterT>
 struct CountersEnabledState {
   friend auto is_disabled(
-      CountersEnabledState);  // declare a friend function per type
+      CountersEnabledState<CounterT>);  // declare a friend function per type
 };
 
 // the manual way to pull the info from the templated class
@@ -173,16 +155,10 @@ struct NameTreeNode {
   static constexpr inline impl::TypePack<Subnodes...> subnodes_t{};
 };
 
-template <typename CounterOptionalOrDataT,
-          impl::CountersTypeOptionalParameters params =
-              impl::CountersTypeOptionalParameters<>{}>
-using CountersType =
-    impl::CountersType<impl::EmptyT, CounterOptionalOrDataT, params>;
-
 template<class CountersT>
 constexpr bool check_is_disabled(void) {
   constexpr bool am_i_disabled = CountersT::template is_disabled_<>;
-  using ParentCountersT = CountersT::this_counters_type::parent_t;
+  using ParentCountersT = CountersT::parent_t;
   constexpr bool it_is_top_counter = std::is_same<ParentCountersT, impl::EmptyT>::value;
 
   if constexpr(am_i_disabled || it_is_top_counter) {
@@ -195,24 +171,43 @@ constexpr bool check_is_disabled(void) {
   }
 }
 
-template <CounterNameT t_name, typename counters_type>
+template <typename CounterOptionalOrDataT,
+          impl::CountersTypeOptionalParameters params =
+              impl::CountersTypeOptionalParameters<>{}>
+struct CountersDataType {
+  //using parent_t = ParentCounterT;
+  using optional_or_data_t =
+      std::conditional<impl::is_instance_of_v<CounterOptionalOrDataT, impl::OptionalOrBare>,
+                       CounterOptionalOrDataT,
+                       impl::OptionalOrBare<CounterOptionalOrDataT>>::type;
+  static inline constexpr bool using_optional =
+      impl::is_instance_of_v<CounterOptionalOrDataT, std::optional>;
+  static inline auto optional_params = params;
+  static inline auto input_proc = params.input_proc;
+  static inline auto current_count_getter = params.current_count_getter;
+  // using current_count_t = params::current_count_t;
+  using current_count_t = decltype(current_count_getter());
+};
+
+//template <CounterNameT t_name, typename counters_type>
+template <CounterNameT t_name,
+  typename counters_type,
+  typename parent_type = impl::EmptyT>
 struct Counters {
-  using this_t = Counters<t_name, counters_type>;
+  using this_t = Counters<t_name, counters_type, parent_type>;
+  using parent_t = parent_type;
   using this_counters_type = counters_type;
   static inline CounterNameT name = t_name;
   static inline counters_type::optional_or_data_t::type data{};
 
-  template <CounterNameT subcount_name>
-  using counter = Counters<
-      subcount_name,
-      impl::CountersType<this_t, typename counters_type::optional_or_data_t,
-                         counters_type::optional_params>>;
+  template <CounterNameT subcount_name, typename subcount_counters_type = counters_type>
+  using counter = Counters<subcount_name, subcount_counters_type, this_t>;
 
   // test whether it is disabled
   template <auto seed =
                 [] {}>  // new lambda type on each is_disabled<> instance
   static constexpr inline bool is_disabled_ =
-      requires { is_disabled(CountersEnabledState<t_name>{}); };
+      requires { is_disabled(CountersEnabledState<this_t>{}); };
 
   static constexpr bool check_is_disabled_(void) {
     return check_is_disabled<this_t>();
@@ -221,7 +216,7 @@ struct Counters {
   template <typename T>
   struct Disabler {
     // define the friend function to set the STMP state
-    friend auto is_disabled(CountersEnabledState<t_name>) { return; }
+    friend auto is_disabled(CountersEnabledState<this_t>) { return; }
   };
 
   template <typename InpT>

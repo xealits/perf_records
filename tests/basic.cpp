@@ -3,7 +3,7 @@
 
 #include "perf_records/counters.hpp"
 
-using counter_t = perf_records::CountersType<unsigned>;
+using counter_t = perf_records::CountersDataType<unsigned>;
 using TestCounterUnsigned = perf_records::Counters<"main", counter_t>;
 [[maybe_unused]] TestCounterUnsigned::counter<"disabled_branch">::Disabler<void>
     disable_branch;

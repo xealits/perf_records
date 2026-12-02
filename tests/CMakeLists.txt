@@ -36,4 +36,5 @@ add_custom_target(run_unit_tests
     DEPENDS unit_tests
     WORKING_DIRECTORY ${CMAKE_BINARY_DIR}
     VERBATIM
+    USES_TERMINAL
 )
