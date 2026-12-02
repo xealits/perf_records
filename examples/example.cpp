@@ -18,9 +18,11 @@ using timers_t = perf_records::CountersDataType<
 using MainTimers = perf_records::Counters<"main", timers_t>;
 using ThreadTimers = perf_records::Counters<"thread", timers_t>;
 
-// TODO: testing STMP disabling individual counters
-[[maybe_unused]] ThreadTimers::counter<"test_full">::Disabler<void>
-    disable_test_done;
+//// TODO: testing STMP disabling individual counters
+//[[maybe_unused]] ThreadTimers::counter<"test_full">::Disabler<void>
+//    disable_test_done;
+
+[[maybe_unused]] perf_records::CountersDisabler<"test_full", timers_t, ThreadTimers> disable_test_done;
 
 struct AppStats {
   unsigned long long counter{0};

@@ -5,8 +5,10 @@
 
 using counter_t = perf_records::CountersDataType<unsigned>;
 using TestCounterUnsigned = perf_records::Counters<"main", counter_t>;
-[[maybe_unused]] TestCounterUnsigned::counter<"disabled_branch">::Disabler<void>
-    disable_branch;
+//[[maybe_unused]] TestCounterUnsigned::counter<"disabled_branch">::Disabler<void>
+//    disable_branch;
+
+[[maybe_unused]] perf_records::CountersDisabler<"disabled_branch", counter_t, TestCounterUnsigned> disable_branch;
 
 TEST_CASE("increment", "[counters]") {
   REQUIRE(TestCounterUnsigned::get() == 0);
