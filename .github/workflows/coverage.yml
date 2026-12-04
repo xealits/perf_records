@@ -1,0 +1,27 @@
+name: coverage-cdash
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+jobs:
+  coverage:
+    runs-on: ubuntu-latest
+    env:
+      CDASH_TOKEN: ${{ secrets.CDASH_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show toolchain
+        run: |
+          cmake --version
+          ctest --version
+
+      - name: Install toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build clang llvm
+
+      - name: Coverage + CDash submit
+        run: ctest -S ./CDashConfig.cmake -V

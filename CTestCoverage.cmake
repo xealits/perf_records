@@ -26,11 +26,16 @@ ctest_test(
     PARALLEL_LEVEL 8
 )
 
+# TODO: none of these regexps get rid of the complaints about catch2 files
 file(WRITE "${CTEST_BINARY_DIRECTORY}/CTestCustom.cmake" [=[
 list(APPEND CTEST_CUSTOM_COVERAGE_EXCLUDE
     ".*/_deps/.*"
     ".*/catch2/.*"
+    "src/catch2/.*" # relative paths as llvm-cov reports them
+    "/usr/include/.*"
 )
 ]=])
 ctest_read_custom_files(${CTEST_BINARY_DIRECTORY})
 ctest_coverage()
+#ctest_coverage(CAPTURE_CMAKE_ERROR _cov_err RETURN_VALUE _cov_rv)
+#message(STATUS "COVERAGE: cmake_err=[${_cov_err}] return_value=[${_cov_rv}]")
