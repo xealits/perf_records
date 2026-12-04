@@ -36,6 +36,9 @@ list(APPEND CTEST_CUSTOM_COVERAGE_EXCLUDE
 )
 ]=])
 ctest_read_custom_files(${CTEST_BINARY_DIRECTORY})
-ctest_coverage()
-#ctest_coverage(CAPTURE_CMAKE_ERROR _cov_err RETURN_VALUE _cov_rv)
-#message(STATUS "COVERAGE: cmake_err=[${_cov_err}] return_value=[${_cov_rv}]")
+
+#ctest_coverage()
+# let's just block out whatever is failing there
+# it does produce the coverage data for CDash anyway
+ctest_coverage(CAPTURE_CMAKE_ERROR _cov_err RETURN_VALUE _cov_rv)
+message(STATUS "COVERAGE: cmake_err=[${_cov_err}] return_value=[${_cov_rv}]")

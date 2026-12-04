@@ -4,7 +4,10 @@ include(FetchContent)
 
 #find_package(Catch2 3 REQUIRED)
 find_package(Catch2 3 QUIET)
-if(NOT Catch2_FOUND)
+if(Catch2_FOUND)
+  list(APPEND CMAKE_MODULE_PATH ${Catch2_DIR})
+
+else()
     FetchContent_Declare(
         Catch2
         #GIT_REPOSITORY https://github.com/catchorg/Catch2.git
