@@ -12,6 +12,8 @@ jobs:
       CDASH_TOKEN: ${{ secrets.CDASH_TOKEN }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: recursive
 
       - name: Show toolchain
         run: |
