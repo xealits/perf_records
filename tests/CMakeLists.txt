@@ -30,7 +30,8 @@ target_link_libraries(unit_tests
 include(Catch)
 catch_discover_tests(unit_tests
     TEST_PREFIX "unit."
-    ADD_TAGS_AS_LABELS
+    PROPERTIES LABELS "unit"
+    ADD_TAGS_AS_LABELS # newer feature
 )
 
 add_custom_target(run_unit_tests

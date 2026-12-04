@@ -27,3 +27,7 @@ jobs:
 
       - name: Coverage + CDash submit
         run: ctest -S ./CDashConfig.cmake -V
+
+      - name: List registered tests
+        if: always()
+        run: ctest --test-dir build_coverage -N -V
