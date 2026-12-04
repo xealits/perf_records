@@ -11,7 +11,7 @@ jobs:
     env:
       CDASH_TOKEN: ${{ secrets.CDASH_TOKEN }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           submodules: recursive
 
@@ -31,3 +31,16 @@ jobs:
       - name: List registered tests
         if: always()
         run: ctest --test-dir build_coverage -N -V
+
+      - name: Test amalgamate
+        run: |
+          pip install quom
+          mkdir dist/
+          quom include/perf_records/single_header.hpp -I include/ dist/perf_records.hpp
+          sed -i '27,$ { /^\/\/ SPDX-.*$/d }' dist/perf_records.hpp
+
+      - name: Upload single header asset
+        uses: actions/upload-artifact@v5
+        with:
+          name: perf_records-single-header
+          path: dist/perf_records.hpp
