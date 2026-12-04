@@ -1,10 +1,9 @@
-#pragma once
-// serialisation into language standard types
-// for easier and faster building and linkage
+// SPDX-FileCopyrightText: 2026 Oleksii Toldaiev
+// SPDX-License-Identifier: MIT
 
-#ifndef PERF_RECORDS_NAMESPACE_NAME
-#define PERF_RECORDS_NAMESPACE_NAME perf_records
-#endif
+#pragma once
+/// \file records.hpp
+/// \brief Serialise different counter types into Record for logging HTML
 
 #include <cstddef>
 #include <iostream>
@@ -12,6 +11,8 @@
 #include <sstream>
 #include <string>
 #include <vector>
+
+#include "namespace_name.hpp"
 
 namespace PERF_RECORDS_NAMESPACE_NAME {
 

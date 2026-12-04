@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Oleksii Toldaiev
+// SPDX-License-Identifier: MIT
+
 #pragma once
 /// \file perf_counters.hpp
 /// \brief PerfCounter class as an API for linux/perf_event.h

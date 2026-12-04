@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Oleksii Toldaiev
+// SPDX-License-Identifier: MIT
+
 #include <iostream>
 #include <thread>
 

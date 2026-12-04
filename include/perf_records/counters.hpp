@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Oleksii Toldaiev
+// SPDX-License-Identifier: MIT
+
 #pragma once
 /// \file counters.hpp
 /// \brief Counters class template for custom program counters
