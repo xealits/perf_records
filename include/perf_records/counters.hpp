@@ -256,7 +256,7 @@ struct Counters {
     // the start_count deduction stopped working after the bool log_increments
     // was added but it works fine in a simple separate example of a standalone
     // ScopeCounter struct without the nesting of types that happens here
-    ScopeCounter(const auto& start_count)
+    ScopeCounter(const decltype(counters_type::current_count_getter())& start_count)
 
         // here it says "no known conversions from time_point to count_t aka
         // decltype()" even though the type behind decltype is time_point
@@ -282,8 +282,8 @@ struct Counters {
 
   template <bool log_increments_t = false>
   struct ScopeCounterConditional {
-    decltype(counters_type::current_count_getter()) count_at_scope_start;
     bool m_do_increment_counter = false;
+    decltype(counters_type::current_count_getter()) count_at_scope_start;
 
     ScopeCounterConditional(bool increment_or_no)
         : m_do_increment_counter{increment_or_no},
