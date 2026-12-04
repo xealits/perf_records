@@ -8,6 +8,11 @@ set(TOOL_CACHE_DIR "${TOOLS_BUILD_DIR}/dump_perfmon")
 set(TOOL_BIN_DIR    "${TOOL_CACHE_DIR}/bin")
 set(GEN_PMU_EXE     "${TOOL_BIN_DIR}/dump_perfmon${CMAKE_EXECUTABLE_SUFFIX}")
 
+# for newer CMakes
+if(POLICY CMP0225)
+    cmake_policy(SET CMP0225 NEW)
+endif()
+
 ExternalProject_Add(pmu_tool_proj
     PREFIX     "${TOOL_CACHE_DIR}"
     SOURCE_DIR "${CMAKE_CURRENT_LIST_DIR}/dump_perfmon"
