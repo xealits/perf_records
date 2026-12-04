@@ -29,6 +29,13 @@ jobs:
           quom include/perf_records/single_header.hpp -I include/ dist/perf_records.hpp
           sed -i '27,$ { /^\/\/ SPDX-.*$/d }' dist/perf_records.hpp
 
+      - name: Verify standalone compilation with Clang
+        run: |
+          printf '#include "perf_records.hpp"\n\nint main() { return 0; }\n' > test_compile_amalgamated.cpp
+          clang++ -std=c++23 -Wall -Wextra -pedantic -Werror -I dist/ test_compile_amalgamated.cpp -o test_compile_amalgamated
+          ./test_compile_amalgamated
+          rm -f test_compile_amalgamated test_compile_amalgamated.cpp
+
       - name: Release zip
         run: |
           zip -j "dist/perf_records-${GITHUB_REF_NAME}.zip" dist/perf_records.hpp
@@ -37,6 +44,7 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/') # publish only if it is a tag, not manual trigger
         uses: softprops/action-gh-release@v3
         with:
+          draft: true
           generate_release_notes: true
           files: |
-            "dist/perf_records-${{ github.ref_name }}.zip"
+            dist/perf_records-${{ github.ref_name }}.zip
