@@ -4,6 +4,7 @@ on:
   push:
     branches: [master]
   pull_request:
+  workflow_call:
 
 jobs:
   coverage:
@@ -40,7 +41,7 @@ jobs:
           sed -i '27,$ { /^\/\/ SPDX-.*$/d }' dist/perf_records.hpp
 
       - name: Upload single header asset
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: perf_records-single-header
           path: dist/perf_records.hpp
