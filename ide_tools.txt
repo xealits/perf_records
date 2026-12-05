@@ -1,0 +1,5 @@
+doit
+doit-watch @ git+https://github.com/pydoit/doit-watch
+quom
+black
+beautifulsoup4
