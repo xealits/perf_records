@@ -3,6 +3,7 @@
 
 #pragma once
 
+#if defined(__linux) || defined(__linux__)
 #include <linux/perf_event.h>
 
 #include <map>
@@ -42,20 +43,6 @@ static PerfEventMap_t perf_events_basic = {
      {.perf_config = PERF_COUNT_HW_CPU_CYCLES,
       .perf_type = PERF_TYPE_HARDWARE}},
 
-    //{"topdown-bad-spec",
-    // {.perf_config = RawEventConfig(0x73, 0x6), .perf_type = PERF_TYPE_RAW}},
-    //{"topdown-be-bound",
-    // {.perf_config = RawEventConfig(0x74, 0), .perf_type = PERF_TYPE_RAW}},
-    //{"topdown-fe-bound",
-    // {.perf_config = RawEventConfig(0x71, 0), .perf_type = PERF_TYPE_RAW}},
-    //{"topdown-retiring",
-    // {.perf_config = RawEventConfig(0xc2, 0), .perf_type = PERF_TYPE_RAW}},
-
-    //{"cpu-cycles",
-    // {.perf_config = RawEventConfig(0x3c), .perf_type = PERF_TYPE_RAW}},
-    //{"cache-references",
-    // {.perf_config = RawEventConfig(0x2e, 0x4f), .perf_type = PERF_TYPE_RAW}},
-    //{"cache-misses",
-    // {.perf_config = RawEventConfig(0x2e, 0x41), .perf_type = PERF_TYPE_RAW}},
 };
 };  // namespace PERF_RECORDS_NAMESPACE_NAME
+#endif

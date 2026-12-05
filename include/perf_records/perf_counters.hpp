@@ -5,6 +5,7 @@
 /// \file perf_counters.hpp
 /// \brief PerfCounter class as an API for linux/perf_event.h
 
+#if defined(__linux) || defined(__linux__)
 // set up perf
 #include <errno.h>
 #include <linux/perf_event.h>
@@ -377,3 +378,5 @@ class PerfCounter {
   }
 };
 }  // namespace PERF_RECORDS_NAMESPACE_NAME
+
+#endif

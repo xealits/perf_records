@@ -3,8 +3,12 @@ message(STATUS "${PROJECT_NAME} > adding example targets in ${CMAKE_CURRENT_LIST
 add_executable(example example.cpp)
 target_link_libraries(example PRIVATE perf_records::perf_counters perf_records::records perf_records::compile_settings)
 
-add_executable(example_perf_basic example_perf_basic.cpp)
-target_link_libraries(example_perf_basic PRIVATE perf_records::perf_counters perf_records::records perf_records::compile_settings)
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    add_executable(example_perf_basic example_perf_basic.cpp)
+    target_link_libraries(example_perf_basic PRIVATE perf_records::perf_counters perf_records::records perf_records::compile_settings)
+else()
+    message(STATUS "${PROJECT_NAME} > example_perf_basic.cpp is Linux-specific, not building it on ${CMAKE_SYSTEM_NAME}")
+endif()
 
 if(perf_records_dump_perfmon STREQUAL "GenuineIntel-6-BE")
     message(STATUS "${PROJECT_NAME} > adding Gracemont GenuineIntel-6-BE example with ${PERFMON_HEADER_TARGET} target")
