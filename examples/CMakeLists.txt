@@ -6,6 +6,9 @@ target_link_libraries(example PRIVATE perf_records::perf_counters perf_records::
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     add_executable(example_perf_basic example_perf_basic.cpp)
     target_link_libraries(example_perf_basic PRIVATE perf_records::perf_counters perf_records::records perf_records::compile_settings)
+
+    add_executable(example_sys_perf example_sys_perf.cpp)
+    target_link_libraries(example_sys_perf PRIVATE perf_records::perf_counters perf_records::records perf_records::compile_settings)
 else()
     message(STATUS "${PROJECT_NAME} > example_perf_basic.cpp is Linux-specific, not building it on ${CMAKE_SYSTEM_NAME}")
 endif()
