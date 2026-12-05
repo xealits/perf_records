@@ -27,7 +27,7 @@ jobs:
           sudo apt-get install -y ninja-build clang llvm libcatch2-dev
 
       - name: Coverage + CDash submit
-        run: ctest -S ./CDashConfig.cmake -V
+        run: ctest -S ./CTestCoverageCDash.cmake -V "-DCTEST_SITE=github-${{ github.workflow }}"
 
       - name: List registered tests
         if: always()
