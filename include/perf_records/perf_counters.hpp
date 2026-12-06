@@ -299,8 +299,8 @@ class PerfCounter {
                 << known_event_s << "\n";
     }
 
-    auto new_counter_fd = add_counter(event_desc.perf_config, known_event_s,
-                                      event_desc.perf_type, group_fd);
+    auto new_counter_fd = add_counter(event_desc.config, known_event_s,
+                                      event_desc.type, group_fd);
     return new_counter_fd;
   }
 

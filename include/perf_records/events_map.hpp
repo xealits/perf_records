@@ -21,14 +21,18 @@ using PerfEventAttr_type_t = decltype(perf_event_attr{}.type);
 using CounterName_t = std::string;
 
 struct PerfEventDesc {
-  PerfEventAttr_config_t perf_config{};
-  PerfEventAttr_type_t perf_type{};
+  PerfEventAttr_type_t type{};
+  PerfEventAttr_config_t config{};
+  PerfEventAttr_config_t config1{};
+  PerfEventAttr_config_t config2{};
 };
 
 using EventTypeName = impl::FixedString<32>;
 
 template <EventTypeName event_type = "core">
-constexpr PerfEventDesc RawEventConfig(unsigned event, unsigned umask = 0) {
+constexpr PerfEventDesc RawEventConfig(PerfEventAttr_config_t event,
+                                       PerfEventAttr_config_t umask = 0,
+                                       PerfEventAttr_config_t msr_value = 0) {
   static_assert(event_type == "core" || event_type == "offcore",
                 "only core and offcore event types are supported yet");
 
@@ -94,77 +98,59 @@ constexpr PerfEventDesc RawEventConfig(unsigned event, unsigned umask = 0) {
   // PerfEventAttr_config_t config_other_old = (event << 8) | umask;
   // PerfEventAttr_config_t config_old = (umask << 8) | event;
   // if (config != config_old) throw std::runtime_error("check fail");
-  return {config, perf_type};
+  return {.type = perf_type, .config = config, .config1 = msr_value};
 }
 
 using PerfEventMap_t = const std::map<CounterName_t, PerfEventDesc>;
 
 static PerfEventMap_t perf_events_basic = {
     {"PERF_COUNT_HW_CPU_CYCLES",
-     {.perf_config = PERF_COUNT_HW_CPU_CYCLES,
-      .perf_type = PERF_TYPE_HARDWARE}},
+     {.type = PERF_TYPE_HARDWARE, .config = PERF_COUNT_HW_CPU_CYCLES}},
     {"PERF_COUNT_HW_INSTRUCTIONS",
-     {.perf_config = PERF_COUNT_HW_INSTRUCTIONS,
-      .perf_type = PERF_TYPE_HARDWARE}},
+     {.type = PERF_TYPE_HARDWARE, .config = PERF_COUNT_HW_INSTRUCTIONS}},
     {"PERF_COUNT_HW_CACHE_REFERENCES",
-     {.perf_config = PERF_COUNT_HW_CACHE_REFERENCES,
-      .perf_type = PERF_TYPE_HARDWARE}},
+     {.type = PERF_TYPE_HARDWARE, .config = PERF_COUNT_HW_CACHE_REFERENCES}},
     {"PERF_COUNT_HW_CACHE_MISSES",
-     {.perf_config = PERF_COUNT_HW_CACHE_MISSES,
-      .perf_type = PERF_TYPE_HARDWARE}},
+     {.type = PERF_TYPE_HARDWARE, .config = PERF_COUNT_HW_CACHE_MISSES}},
     {"PERF_COUNT_HW_BRANCH_INSTRUCTIONS",
-     {.perf_config = PERF_COUNT_HW_BRANCH_INSTRUCTIONS,
-      .perf_type = PERF_TYPE_HARDWARE}},
+     {.type = PERF_TYPE_HARDWARE, .config = PERF_COUNT_HW_BRANCH_INSTRUCTIONS}},
     {"PERF_COUNT_HW_BRANCH_MISSES",
-     {.perf_config = PERF_COUNT_HW_BRANCH_MISSES,
-      .perf_type = PERF_TYPE_HARDWARE}},
+     {.type = PERF_TYPE_HARDWARE, .config = PERF_COUNT_HW_BRANCH_MISSES}},
     {"PERF_COUNT_HW_BUS_CYCLES",
-     {.perf_config = PERF_COUNT_HW_BUS_CYCLES,
-      .perf_type = PERF_TYPE_HARDWARE}},
+     {.type = PERF_TYPE_HARDWARE, .config = PERF_COUNT_HW_BUS_CYCLES}},
     {"PERF_COUNT_HW_STALLED_CYCLES_FRONTEND",
-     {.perf_config = PERF_COUNT_HW_STALLED_CYCLES_FRONTEND,
-      .perf_type = PERF_TYPE_HARDWARE}},
+     {.type = PERF_TYPE_HARDWARE,
+      .config = PERF_COUNT_HW_STALLED_CYCLES_FRONTEND}},
     {"PERF_COUNT_HW_STALLED_CYCLES_BACKEND",
-     {.perf_config = PERF_COUNT_HW_STALLED_CYCLES_BACKEND,
-      .perf_type = PERF_TYPE_HARDWARE}},
+     {.type = PERF_TYPE_HARDWARE,
+      .config = PERF_COUNT_HW_STALLED_CYCLES_BACKEND}},
     {"PERF_COUNT_HW_REF_CPU_CYCLES",
-     {.perf_config = PERF_COUNT_HW_REF_CPU_CYCLES,
-      .perf_type = PERF_TYPE_HARDWARE}},
+     {.type = PERF_TYPE_HARDWARE, .config = PERF_COUNT_HW_REF_CPU_CYCLES}},
 
     {"PERF_COUNT_SW_CPU_CLOCK",
-     {.perf_config = PERF_COUNT_SW_CPU_CLOCK, .perf_type = PERF_TYPE_SOFTWARE}},
+     {.type = PERF_TYPE_SOFTWARE, .config = PERF_COUNT_SW_CPU_CLOCK}},
     {"PERF_COUNT_SW_TASK_CLOCK",
-     {.perf_config = PERF_COUNT_SW_TASK_CLOCK,
-      .perf_type = PERF_TYPE_SOFTWARE}},
+     {.type = PERF_TYPE_SOFTWARE, .config = PERF_COUNT_SW_TASK_CLOCK}},
     {"PERF_COUNT_SW_PAGE_FAULTS",
-     {.perf_config = PERF_COUNT_SW_PAGE_FAULTS,
-      .perf_type = PERF_TYPE_SOFTWARE}},
+     {.type = PERF_TYPE_SOFTWARE, .config = PERF_COUNT_SW_PAGE_FAULTS}},
     {"PERF_COUNT_SW_CONTEXT_SWITCHES",
-     {.perf_config = PERF_COUNT_SW_CONTEXT_SWITCHES,
-      .perf_type = PERF_TYPE_SOFTWARE}},
+     {.type = PERF_TYPE_SOFTWARE, .config = PERF_COUNT_SW_CONTEXT_SWITCHES}},
     {"PERF_COUNT_SW_CPU_MIGRATIONS",
-     {.perf_config = PERF_COUNT_SW_CPU_MIGRATIONS,
-      .perf_type = PERF_TYPE_SOFTWARE}},
+     {.type = PERF_TYPE_SOFTWARE, .config = PERF_COUNT_SW_CPU_MIGRATIONS}},
     {"PERF_COUNT_SW_PAGE_FAULTS_MIN",
-     {.perf_config = PERF_COUNT_SW_PAGE_FAULTS_MIN,
-      .perf_type = PERF_TYPE_SOFTWARE}},
+     {.type = PERF_TYPE_SOFTWARE, .config = PERF_COUNT_SW_PAGE_FAULTS_MIN}},
     {"PERF_COUNT_SW_PAGE_FAULTS_MAJ",
-     {.perf_config = PERF_COUNT_SW_PAGE_FAULTS_MAJ,
-      .perf_type = PERF_TYPE_SOFTWARE}},
+     {.type = PERF_TYPE_SOFTWARE, .config = PERF_COUNT_SW_PAGE_FAULTS_MAJ}},
     {"PERF_COUNT_SW_ALIGNMENT_FAULTS",
-     {.perf_config = PERF_COUNT_SW_ALIGNMENT_FAULTS,
-      .perf_type = PERF_TYPE_SOFTWARE}},
+     {.type = PERF_TYPE_SOFTWARE, .config = PERF_COUNT_SW_ALIGNMENT_FAULTS}},
     {"PERF_COUNT_SW_EMULATION_FAULTS",
-     {.perf_config = PERF_COUNT_SW_EMULATION_FAULTS,
-      .perf_type = PERF_TYPE_SOFTWARE}},
+     {.type = PERF_TYPE_SOFTWARE, .config = PERF_COUNT_SW_EMULATION_FAULTS}},
     {"PERF_COUNT_SW_DUMMY",
-     {.perf_config = PERF_COUNT_SW_DUMMY, .perf_type = PERF_TYPE_SOFTWARE}},
+     {.type = PERF_TYPE_SOFTWARE, .config = PERF_COUNT_SW_DUMMY}},
     {"PERF_COUNT_SW_BPF_OUTPUT",
-     {.perf_config = PERF_COUNT_SW_BPF_OUTPUT,
-      .perf_type = PERF_TYPE_SOFTWARE}},
+     {.type = PERF_TYPE_SOFTWARE, .config = PERF_COUNT_SW_BPF_OUTPUT}},
     {"PERF_COUNT_SW_CGROUP_SWITCHES",
-     {.perf_config = PERF_COUNT_SW_CGROUP_SWITCHES,
-      .perf_type = PERF_TYPE_SOFTWARE}},
+     {.type = PERF_TYPE_SOFTWARE, .config = PERF_COUNT_SW_CGROUP_SWITCHES}},
 };
 };  // namespace PERF_RECORDS_NAMESPACE_NAME
 #endif
