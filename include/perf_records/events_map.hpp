@@ -28,8 +28,7 @@ struct PerfEventDesc {
 using EventTypeName = impl::FixedString<32>;
 
 template <EventTypeName event_type = "core">
-constexpr PerfEventAttr_config_t RawEventConfig(unsigned event,
-                                                unsigned umask = 0) {
+constexpr PerfEventDesc RawEventConfig(unsigned event, unsigned umask = 0) {
   static_assert(event_type == "core" || event_type == "offcore",
                 "only core and offcore event types are supported yet");
 
@@ -39,6 +38,18 @@ constexpr PerfEventAttr_config_t RawEventConfig(unsigned event,
       "/sys/bus/event_source/devices/cpu";
   static const auto event_type_pmu_formats =
       read_pmu_formats(event_type_pmu_dir / "format");
+
+  static const auto perf_type =
+      [](const fs::path& dev_dir) -> PerfEventAttr_type_t {
+    const auto type_parse = parse_pmu_device_type(dev_dir);
+    if (!type_parse) {
+      std::string err_msg = "could not parse type of ";
+      err_msg += dev_dir;
+      throw std::runtime_error(err_msg);
+    }
+    const auto pmu_type = type_parse.value();
+    return pmu_type;
+  }(event_type_pmu_dir);
 
   if (!event_type_pmu_formats.has_value()) {
     std::string err_msg =
@@ -83,7 +94,7 @@ constexpr PerfEventAttr_config_t RawEventConfig(unsigned event,
   // PerfEventAttr_config_t config_other_old = (event << 8) | umask;
   // PerfEventAttr_config_t config_old = (umask << 8) | event;
   // if (config != config_old) throw std::runtime_error("check fail");
-  return config;
+  return {config, perf_type};
 }
 
 using PerfEventMap_t = const std::map<CounterName_t, PerfEventDesc>;

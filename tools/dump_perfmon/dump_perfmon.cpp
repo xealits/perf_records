@@ -134,8 +134,7 @@ int main(int argc, char* argv[]) {
         }
 
         out_file << "    { \"" << name << "\","
-            << " {.perf_config = RawEventConfig(" << code << ", " << mask << "),"
-            << " .perf_type = PERF_TYPE_RAW}"
+            << " RawEventConfig(" << code << ", " << mask << ")"
             << " },\n";
     }
 

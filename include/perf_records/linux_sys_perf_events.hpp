@@ -9,11 +9,11 @@
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
-#include <variant>
 #include <optional>
 #include <sstream>
 #include <string>
 #include <unordered_map>
+#include <variant>
 #include <vector>
 
 #include "namespace_name.hpp"
@@ -103,12 +103,14 @@ inline std::vector<std::pair<std::string, std::string>> split_event_file_terms(
   return out;
 }
 
-// using std::expected is still a pain now on an Ubuntu 2024 LTS with GCC 13 and Clang 18 and glibc
-// you have to install and configure stuff like libc:
-//target_compile_options(perf_records_compile_settings INTERFACE -stdlib=libc++)
-//target_link_options(perf_records_compile_settings INTERFACE -stdlib=libc++)
-// let's just handroll a std::expected for some time until the old versions of GCC and Clang die out
-template<typename PayloadT, typename UnexpectedT = std::string>
+// using std::expected is still a pain now on an Ubuntu 2024 LTS with GCC 13 and
+// Clang 18 and glibc you have to install and configure stuff like libc:
+// target_compile_options(perf_records_compile_settings INTERFACE
+// -stdlib=libc++) target_link_options(perf_records_compile_settings INTERFACE
+// -stdlib=libc++)
+// let's just handroll a std::expected for some time until the old versions of
+// GCC and Clang die out
+template <typename PayloadT, typename UnexpectedT = std::string>
 using MyExpected = std::variant<PayloadT, UnexpectedT>;
 // the problem is that it is a part of the interface:
 // inline impl::MyExpected<PmuEventInfo> parse_pmu_event_file
@@ -166,7 +168,8 @@ inline std::optional<PMUFormats> read_pmu_formats(const fs::path& fdir) {
   return formats;
 }
 
-inline PmuEventConfigs shuffle_event_term_value(uint64_t value, const TermFormat& tfmt) {
+inline PmuEventConfigs shuffle_event_term_value(uint64_t value,
+                                                const TermFormat& tfmt) {
   auto remaining = value;
   PmuEventConfigs cfgs{};
 
@@ -222,7 +225,8 @@ inline impl::MyExpected<PmuEventInfo> parse_pmu_event_file(
 
     const TermFormat& tfmt = fmt_it->second;
     if (*value >= (1ull << tfmt.total_bits)) {
-      return std::string("event ") + event.name + " has value wider that all format ranges combined";
+      return std::string("event ") + event.name +
+             " has value wider that all format ranges combined";
     }
 
     PmuEventConfigs cfgs = shuffle_event_term_value(*value, tfmt);
@@ -232,9 +236,17 @@ inline impl::MyExpected<PmuEventInfo> parse_pmu_event_file(
   }
 
   if (!has_event_term)
-    return std::string("event ") + event.name + " has no 'event' term - it is partial or alias";
+    return std::string("event ") + event.name +
+           " has no 'event' term - it is partial or alias";
 
   return event;
+}
+
+inline std::optional<uint64_t> parse_pmu_device_type(const fs::path& dev_dir) {
+  auto type_str = impl::read_small_file(dev_dir / "type");
+  if (!type_str) return std::nullopt;  // not a usable PMU
+  uint64_t pmu_type = std::stoull(*type_str, nullptr, 0);
+  return pmu_type;
 }
 
 // Build the map: event name -> ready-to-use config, for every PMU in
@@ -249,9 +261,9 @@ inline std::unordered_map<std::string, PmuEvent> build_pmu_event_map(
     const fs::path dev_dir = dev_dir_entry.path();
     const std::string pmu = dev_dir.filename().string();
 
-    auto type_str = impl::read_small_file(dev_dir / "type");
-    if (!type_str) continue;  // not a usable PMU
-    uint64_t pmu_type = std::stoull(*type_str, nullptr, 0);
+    const auto type_parse = parse_pmu_device_type(dev_dir);
+    if (!type_parse) continue;  // not a usable PMU
+    const auto pmu_type = type_parse.value();
 
     const auto formats_opt = read_pmu_formats(dev_dir / "format");
     if (!formats_opt.has_value()) continue;
@@ -261,14 +273,11 @@ inline std::unordered_map<std::string, PmuEvent> build_pmu_event_map(
     if (!fs::exists(edir, ec)) continue;
 
     for (const auto& ev : fs::directory_iterator(edir, ec)) {
-      const auto parsed_event_info =
-          parse_pmu_event_file(ev.path(), formats);
+      const auto parsed_event_info = parse_pmu_event_file(ev.path(), formats);
       if (const auto* event = std::get_if<PmuEventInfo>(&parsed_event_info)) {
         const PmuEvent full_info = {
             //{event->name, {event->config, event->config1, event->config2}},
-            *event,
-            pmu,
-            pmu_type};
+            *event, pmu, pmu_type};
         result.emplace(pmu + "/" + event->name, full_info);
       }
     }

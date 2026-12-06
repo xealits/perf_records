@@ -42,7 +42,7 @@ function(perf_records_setup_dump_perfmon PATH_TO_PERFMON_DIR PERFMON_FAMILY_MODE
     add_custom_command(
         OUTPUT "${GENERATE_HEADER_PATH}" # to trigger the command a target must include the header in its sources
         COMMAND "${GEN_PMU_EXE}" "${PATH_TO_PERFMON_DIR}" "${PERFMON_FAMILY_MODEL}" "${MAP_NAME}" "${GENERATE_HEADER_PATH}"
-        DEPENDS pmu_tool_proj "${PATH_TO_PERFMON_DIR}/mapfile.csv" # TODO: hardcoding the internals: mapfile.csv
+        DEPENDS pmu_tool_proj "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/dump_perfmon/dump_perfmon.cpp" "${PATH_TO_PERFMON_DIR}/mapfile.csv" # TODO: hardcoding the internals: mapfile.csv
         COMMENT "Generating ${GENERATE_HEADER_PATH} from ${PATH_TO_PERFMON_DIR}"
         VERBATIM
     )
