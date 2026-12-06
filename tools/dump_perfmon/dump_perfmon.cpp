@@ -11,26 +11,28 @@ using json = nlohmann::json;
 struct CSVModelFilename {
     std::string model_cpuid;
     std::string filename;
+    std::string event_type;
 };
 
 std::optional<CSVModelFilename> get_model_filename(const std::string& csv_line) {
     std::optional<CSVModelFilename> res = std::nullopt;
 
     std::stringstream ss{csv_line};
-    std::string model_cpuid, version, filename;
+    std::string model_cpuid, version, filename, event_type;
 
     const auto& res_field0 = std::getline(ss, model_cpuid, ',');
     [[maybe_unused]] const auto& res_field1 = std::getline(ss, version, ',');
     const auto& res_field2 = std::getline(ss, filename, ',');
+    const auto& res_field3 = std::getline(ss, event_type, ',');
 
-    if (res_field0 && res_field2) {
-        res = {model_cpuid, filename};
+    if (res_field0 && res_field2 && res_field3) {
+        res = {model_cpuid, filename, event_type};
     }
 
     return res;
 }
 
-std::optional<std::string> find_model_json(const std::string& perfmon_dir, const std::string& model_cpuid) {
+std::optional<std::string> find_model_json(const std::string& perfmon_dir, const std::string& model_cpuid, const std::string& event_type = "core") {
     const auto map_file_path = perfmon_dir + "/mapfile.csv";
     std::ifstream map_file(map_file_path);
     if (!map_file.is_open()) {
@@ -46,7 +48,7 @@ std::optional<std::string> find_model_json(const std::string& perfmon_dir, const
         }
 
         const auto& val = parsed_csv_line.value();
-        if (val.model_cpuid == model_cpuid) {
+        if (val.model_cpuid == model_cpuid && val.event_type == event_type) {
             return {val.filename};
         }
     }

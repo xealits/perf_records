@@ -7,9 +7,12 @@
 #include <linux/perf_event.h>
 
 #include <map>
+#include <stdexcept>
 #include <string>
 
-#include "namespace_name.hpp"
+#include "perf_records/fixed_string.hpp"
+#include "perf_records/linux_sys_perf_events.hpp"
+#include "perf_records/namespace_name.hpp"
 
 namespace PERF_RECORDS_NAMESPACE_NAME {
 
@@ -22,14 +25,64 @@ struct PerfEventDesc {
   PerfEventAttr_type_t perf_type{};
 };
 
-// TODO: find this in Linux API
-// $ cat /sys/bus/event_source/devices/cpu/format/event
-// config:0-7
+using EventTypeName = impl::FixedString<32>;
+
+template <EventTypeName event_type = "core">
 constexpr PerfEventAttr_config_t RawEventConfig(unsigned event,
                                                 unsigned umask = 0) {
-  // PerfEventAttr_config_t config = (event << 8) | umask; // TODO: check this
-  // one - does it ever happen?
-  PerfEventAttr_config_t config = (umask << 8) | event;
+  static_assert(event_type == "core" || event_type == "offcore",
+                "only core and offcore event types are supported yet");
+
+  static const fs::path event_source_devices_path =
+      "/sys/bus/event_source/devices/";
+  static const fs::path event_type_pmu_dir =
+      "/sys/bus/event_source/devices/cpu";
+  static const auto event_type_pmu_formats =
+      read_pmu_formats(event_type_pmu_dir / "format");
+
+  if (!event_type_pmu_formats.has_value()) {
+    std::string err_msg =
+        "failed to read event type PMU formats for event_type ";
+    err_msg += event_type;
+    err_msg += " RawEventConfig ";
+    err_msg += event;
+    throw std::runtime_error(err_msg);
+  }
+
+  const auto& pmu_formats = event_type_pmu_formats.value();
+
+  const auto find_term_format = [&pmu_formats](const std::string& term_name) {
+    auto fmt_it = pmu_formats.find(term_name);
+    if (fmt_it == pmu_formats.end()) {
+      std::string err_msg = "Could not find '";
+      err_msg += term_name + "' format in ";
+      err_msg += event_type_pmu_dir / "format";
+      throw std::runtime_error(err_msg);
+    }
+    return fmt_it->second;
+  };
+
+  static const TermFormat fmt_event = find_term_format("event");
+  static const TermFormat fmt_umask = find_term_format("umask");
+
+  const auto value_doesnt_fit = [](unsigned value,
+                                   const TermFormat& tfmt) -> bool {
+    return value >= (1ull << tfmt.total_bits);
+  };
+
+  // TODO: RawEventConfig should include the event name
+  if (value_doesnt_fit(event, fmt_event))
+    throw std::runtime_error("event value does not fit format");
+  if (value_doesnt_fit(umask, fmt_umask))
+    throw std::runtime_error("umask value does not fit format");
+
+  const auto configs_event = shuffle_event_term_value(event, fmt_event);
+  const auto configs_umask = shuffle_event_term_value(umask, fmt_umask);
+
+  PerfEventAttr_config_t config = configs_event.config | configs_umask.config;
+  // PerfEventAttr_config_t config_other_old = (event << 8) | umask;
+  // PerfEventAttr_config_t config_old = (umask << 8) | event;
+  // if (config != config_old) throw std::runtime_error("check fail");
   return config;
 }
 
@@ -42,7 +95,6 @@ static PerfEventMap_t perf_events_basic = {
     {"PERF_COUNT_HW_CPU_CYCLES",
      {.perf_config = PERF_COUNT_HW_CPU_CYCLES,
       .perf_type = PERF_TYPE_HARDWARE}},
-
 };
 };  // namespace PERF_RECORDS_NAMESPACE_NAME
 #endif

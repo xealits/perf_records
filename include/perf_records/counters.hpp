@@ -8,84 +8,15 @@
 /// So that the caller site defines the counters, without declarations.
 /// To implement this, it is based on template instantiations.
 
-#include <algorithm>
 #include <optional>
 
+#include "fixed_string.hpp"
 #include "namespace_name.hpp"
 #include "records.hpp"
 
 namespace PERF_RECORDS_NAMESPACE_NAME {
 
 namespace impl {
-
-template <size_t t_str_size>
-struct FixedString {
-  size_t m_size;
-  template <size_t n_chars>
-  constexpr FixedString(const char (&str)[n_chars]) : m_size{n_chars} {
-    static_assert(n_chars > 0, "it is always true that a char[] size is > 0");
-    static_assert(
-        n_chars + 1 < t_str_size,
-        "the literal string must fit in the FixedString::value - because the "
-        "literal string is used in the shaders, to match with the shaders the "
-        "value must contain all of the attribute name");
-    std::copy_n(str, n_chars, value);
-    value[n_chars] = '\0';
-  }
-
-  char value[t_str_size] = "";
-  constexpr const char* c_str(void) const noexcept { return &value[0]; }
-
-  constexpr bool operator==(const FixedString<t_str_size>& other) const {
-    // compare up to the first \0 character or the end of strings
-    for (size_t chi = 0; chi < t_str_size; chi++) {
-      if (value[chi] != other.value[chi]) {
-        return false;
-      }
-
-      if (value[chi] == '\0' || other.value[chi] == '\0') {
-        return value[chi] == other.value[chi];
-      }
-    }
-
-    return true;
-  }
-
-  // strict ordering is needed to use FixedString as a key in std::map
-  bool operator<(const FixedString<t_str_size>& other) const {
-    // compare up to the first \0 character or the end of strings
-    for (size_t chi = 0; chi < t_str_size; chi++) {
-      if (value[chi] != other.value[chi]) {
-        return value[chi] < other.value[chi];
-      }
-
-      if (value[chi] == '\0' && other.value[chi] == '\0') {
-        // the two strings are identical
-        return false;
-      }
-
-      if (value[chi] == '\0' || other.value[chi] == '\0') {
-        return value[chi] == '\0';
-      }
-    }
-
-    // the two strings are identical
-    return false;
-  }
-
-  //
-  friend std::ostream& operator<<(std::ostream& outs,
-                                  const FixedString<t_str_size>& fstr) {
-    outs << fstr.c_str();
-    return outs;
-  }
-
-  // also convert to std::string
-  operator std::string(void) const {
-    return std::string{value, value + m_size - 1};
-  }
-};
-
 template <typename... Ts>
 struct TypePack {};
 
@@ -167,12 +98,17 @@ struct CountersDataType {
 
 template <CounterNameT name, typename CountersDataType, typename ParentType>
 struct CountersSignatureEnabledState {
-  friend auto is_disabled(CountersSignatureEnabledState<name, CountersDataType, ParentType>);
+  friend auto is_disabled(
+      CountersSignatureEnabledState<name, CountersDataType, ParentType>);
 };
 
-template <CounterNameT name, typename CountersDataType, typename ParentType = impl::EmptyT>
+template <CounterNameT name, typename CountersDataType,
+          typename ParentType = impl::EmptyT>
 struct CountersDisabler {
-  friend auto is_disabled(CountersSignatureEnabledState<name, CountersDataType, ParentType>) { return; }
+  friend auto is_disabled(
+      CountersSignatureEnabledState<name, CountersDataType, ParentType>) {
+    return;
+  }
 };
 
 template <CounterNameT t_name, typename counters_type,
@@ -185,11 +121,15 @@ struct Counters {
   static inline counters_type::optional_or_data_t::type data{};
 
   static constexpr bool disabled_constexpr = [] {
-    constexpr bool am_i_disabled = requires{ is_disabled(CountersSignatureEnabledState<t_name, counters_type, parent_type>{}); };
-    constexpr bool it_is_top_counter = std::is_same<parent_type, impl::EmptyT>::value;
+    constexpr bool am_i_disabled = requires {
+      is_disabled(
+          CountersSignatureEnabledState<t_name, counters_type, parent_type>{});
+    };
+    constexpr bool it_is_top_counter =
+        std::is_same<parent_type, impl::EmptyT>::value;
 
     if constexpr (am_i_disabled || it_is_top_counter) {
-        return am_i_disabled;
+      return am_i_disabled;
     }
 
     else {
@@ -201,9 +141,7 @@ struct Counters {
             typename subcount_counters_type = counters_type>
   using counter = Counters<subcount_name, subcount_counters_type, this_t>;
 
-  static constexpr bool check_is_disabled_(void) {
-    return disabled_constexpr;
-  }
+  static constexpr bool check_is_disabled_(void) { return disabled_constexpr; }
 
   template <typename InpT>
   static void set(const InpT& inp) {
@@ -259,7 +197,8 @@ struct Counters {
     // the start_count deduction stopped working after the bool log_increments
     // was added but it works fine in a simple separate example of a standalone
     // ScopeCounter struct without the nesting of types that happens here
-    ScopeCounter(const decltype(counters_type::current_count_getter())& start_count)
+    ScopeCounter(
+        const decltype(counters_type::current_count_getter())& start_count)
 
         // here it says "no known conversions from time_point to count_t aka
         // decltype()" even though the type behind decltype is time_point

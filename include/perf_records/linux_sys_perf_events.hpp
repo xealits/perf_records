@@ -9,6 +9,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
+#include <variant>
 #include <optional>
 #include <sstream>
 #include <string>
@@ -35,14 +36,21 @@ struct TermFormat {
   unsigned total_bits = 0;  // sum of range widths; max width of the value
 };
 
-// A resolved event: enough to fill perf_event_attr directly.
-struct PmuEvent {
-  std::string name;  // event name within its PMU, e.g. "instructions"
-  std::string pmu;   // e.g. "cpu"
-  uint64_t type;     // value for attr.type (from <pmu>/type)
+struct PmuEventConfigs {
   uint64_t config = 0;
   uint64_t config1 = 0;
   uint64_t config2 = 0;
+};
+
+struct PmuEventInfo {
+  std::string name;  // event name within its PMU, e.g. "instructions"
+  PmuEventConfigs cfgs;
+};
+
+// A resolved event: enough to fill perf_event_attr directly.
+struct PmuEvent : PmuEventInfo {
+  std::string pmu;  // e.g. "cpu"
+  uint64_t type;    // value for attr.type (from <pmu>/type)
 };
 
 namespace impl {
@@ -73,7 +81,7 @@ inline std::optional<uint64_t> parse_value(const std::string& v) {
 
 // Split an event file body into term=value pairs.
 // Lines look like: "event=0x3c" or "umask=0x00" or "cmask=0x0,inv=0x1".
-inline std::vector<std::pair<std::string, std::string>> split_terms(
+inline std::vector<std::pair<std::string, std::string>> split_event_file_terms(
     const std::string& body) {
   std::vector<std::pair<std::string, std::string>> out;
   std::string tok;
@@ -95,14 +103,29 @@ inline std::vector<std::pair<std::string, std::string>> split_terms(
   return out;
 }
 
+// using std::expected is still a pain now on an Ubuntu 2024 LTS with GCC 13 and Clang 18 and glibc
+// you have to install and configure stuff like libc:
+//target_compile_options(perf_records_compile_settings INTERFACE -stdlib=libc++)
+//target_link_options(perf_records_compile_settings INTERFACE -stdlib=libc++)
+// let's just handroll a std::expected for some time until the old versions of GCC and Clang die out
+template<typename PayloadT, typename UnexpectedT = std::string>
+using MyExpected = std::variant<PayloadT, UnexpectedT>;
+// the problem is that it is a part of the interface:
+// inline impl::MyExpected<PmuEventInfo> parse_pmu_event_file
+// but I am not done refactoring here - I might eliminate it from the interface
+
+};  // namespace impl
+
+using PMUFormats = std::unordered_map<std::string, TermFormat>;
+
 // Read <pmu>/format/* into a term -> bit-layout table.
-inline std::unordered_map<std::string, TermFormat> read_formats(
-    const fs::path& fdir) {
+inline std::optional<PMUFormats> read_pmu_formats(const fs::path& fdir) {
   std::unordered_map<std::string, TermFormat> formats;
   std::error_code ec;
-  if (!fs::exists(fdir, ec)) return formats;
+  if (!fs::exists(fdir, ec)) return std::nullopt;
+
   for (const auto& entry : fs::directory_iterator(fdir, ec)) {
-    auto body = read_small_file(entry.path());
+    auto body = impl::read_small_file(entry.path());
     if (!body) continue;
     // body e.g. "config:0-7", "config1:10-23", "config:0-7,32-35"
     auto colon = body->find(':');
@@ -136,10 +159,83 @@ inline std::unordered_map<std::string, TermFormat> read_formats(
     if (!fmt.ranges.empty())
       formats[entry.path().filename().string()] = std::move(fmt);
   }
+
+  // for real events there must be an "event" term
+  if (formats.find("event") == formats.end()) return std::nullopt;
+
   return formats;
 }
 
-};  // namespace impl
+inline PmuEventConfigs shuffle_event_term_value(uint64_t value, const TermFormat& tfmt) {
+  auto remaining = value;
+  PmuEventConfigs cfgs{};
+
+  // Pack the value across the term's ranges, in order: the first
+  // range takes the low bits of the value, the next range takes
+  // the following bits, and so on (kernel behavior).
+  for (const TermRange& range : tfmt.ranges) {
+    uint64_t chunk = remaining & ((1ull << range.bits) - 1);
+    remaining >>= range.bits;
+    uint64_t shifted = chunk << range.shift;
+
+    switch (range.config_index) {
+      case 0:
+        cfgs.config |= shifted;
+        break;
+      case 1:
+        cfgs.config1 |= shifted;
+        break;
+      default:
+        cfgs.config2 |= shifted;
+        break;
+    }
+  }
+
+  return cfgs;
+}
+
+inline impl::MyExpected<PmuEventInfo> parse_pmu_event_file(
+    const fs::path& ev, const PMUFormats& formats) {
+  auto body = impl::read_small_file(ev);
+  if (!body) return "no event file body";
+
+  PmuEventInfo event;
+  event = {ev.filename().string(), {0, 0, 0}};
+
+  const auto event_terms = impl::split_event_file_terms(*body);
+  bool has_event_term = false;
+
+  // Alias events reference other events ("name=..."); skip anything
+  // whose terms we cannot fully resolve.
+  for (const auto& [term, val] : event_terms) {
+    if (term == "event") has_event_term = true;
+
+    auto value = impl::parse_value(val);
+    if (!value) {
+      return std::string("event ") + event.name + " is ? or unparsable";
+    }
+
+    auto fmt_it = formats.find(term);
+    if (fmt_it == formats.end()) {
+      return std::string("event ") + event.name + " has unknown term " + term;
+    }
+
+    const TermFormat& tfmt = fmt_it->second;
+    if (*value >= (1ull << tfmt.total_bits)) {
+      return std::string("event ") + event.name + " has value wider that all format ranges combined";
+    }
+
+    PmuEventConfigs cfgs = shuffle_event_term_value(*value, tfmt);
+    event.cfgs.config |= cfgs.config;
+    event.cfgs.config1 |= cfgs.config1;
+    event.cfgs.config2 |= cfgs.config2;
+  }
+
+  if (!has_event_term)
+    return std::string("event ") + event.name + " has no 'event' term - it is partial or alias";
+
+  return event;
+}
 
 // Build the map: event name -> ready-to-use config, for every PMU in
 // /sys/bus/event_source/devices/*.
@@ -157,67 +253,24 @@ inline std::unordered_map<std::string, PmuEvent> build_pmu_event_map(
     if (!type_str) continue;  // not a usable PMU
     uint64_t pmu_type = std::stoull(*type_str, nullptr, 0);
 
-    auto formats = impl::read_formats(dev_dir / "format");
-    if (formats.empty()) continue;
+    const auto formats_opt = read_pmu_formats(dev_dir / "format");
+    if (!formats_opt.has_value()) continue;
+    const auto& formats = formats_opt.value();
 
     fs::path edir = dev_dir / "events";
     if (!fs::exists(edir, ec)) continue;
 
     for (const auto& ev : fs::directory_iterator(edir, ec)) {
-      auto body = impl::read_small_file(ev.path());
-      if (!body) continue;
-      // Alias events reference other events ("name=..."); skip anything
-      // whose terms we cannot fully resolve.
-      PmuEvent event{ev.path().filename().string(), pmu, pmu_type, 0, 0, 0};
-      bool ok = true;
-      bool have_config1 = false, have_config2 = false;
-
-      for (const auto& [term, val] : impl::split_terms(*body)) {
-        auto fmt_it = formats.find(term);
-        if (fmt_it == formats.end()) {
-          ok = false;
-          break;
-        }  // unknown term: skip event
-        auto value = impl::parse_value(val);
-        if (!value) {
-          ok = false;
-          break;
-        }  // "?" or unparsable: skip event
-        const TermFormat& f = fmt_it->second;
-        if (*value >= (1ull << f.total_bits)) {
-          ok = false;
-          break;
-        }  // value wider than all ranges combined
-        // Pack the value across the term's ranges, in order: the first
-        // range takes the low bits of the value, the next range takes
-        // the following bits, and so on (kernel behavior).
-        uint64_t remaining = *value;
-        for (const TermRange& range : f.ranges) {
-          uint64_t chunk = remaining & ((1ull << range.bits) - 1);
-          remaining >>= range.bits;
-          uint64_t shifted = chunk << range.shift;
-          switch (range.config_index) {
-            case 0:
-              event.config |= shifted;
-              break;
-            case 1:
-              event.config1 |= shifted;
-              have_config1 = true;
-              break;
-            default:
-              event.config2 |= shifted;
-              have_config2 = true;
-              break;
-          }
-        }
+      const auto parsed_event_info =
+          parse_pmu_event_file(ev.path(), formats);
+      if (const auto* event = std::get_if<PmuEventInfo>(&parsed_event_info)) {
+        const PmuEvent full_info = {
+            //{event->name, {event->config, event->config1, event->config2}},
+            *event,
+            pmu,
+            pmu_type};
+        result.emplace(pmu + "/" + event->name, full_info);
       }
-      if (!ok || formats.find("event") == formats.end())
-        continue;  // every real event has an "event" term; skip aliases and
-                   // partials
-
-      (void)have_config1;
-      (void)have_config2;  // flags if you want them in PmuEvent
-      result.emplace(pmu + "/" + event.name, event);
     }
   }
   return result;
