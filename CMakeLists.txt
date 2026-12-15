@@ -4,7 +4,7 @@ include(CTest)
 
 # the cxx_standard if it is not set by the project user
 if (NOT DEFINED CMAKE_CXX_STANDARD)
-    set(CMAKE_CXX_STANDARD 23)
+    set(CMAKE_CXX_STANDARD 20)
 endif()
 
 # defaults for CMake built-ins that are common for all presets (override if needed)

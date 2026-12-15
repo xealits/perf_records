@@ -30,16 +30,14 @@ struct PerfEventDesc {
 using EventTypeName = impl::FixedString<32>;
 
 template <EventTypeName event_type = "core">
-constexpr PerfEventDesc RawEventConfig(PerfEventAttr_config_t event,
-                                       PerfEventAttr_config_t umask = 0,
-                                       PerfEventAttr_config_t msr_value = 0) {
+PerfEventDesc RawEventConfig(PerfEventAttr_config_t event,
+                             PerfEventAttr_config_t umask = 0,
+                             PerfEventAttr_config_t msr_value = 0) {
   static_assert(event_type == "core" || event_type == "offcore",
                 "only core and offcore event types are supported yet");
 
-  static const fs::path event_source_devices_path =
-      "/sys/bus/event_source/devices/";
-  static const fs::path event_type_pmu_dir =
-      "/sys/bus/event_source/devices/cpu";
+  const fs::path event_source_devices_path = "/sys/bus/event_source/devices/";
+  const fs::path event_type_pmu_dir = "/sys/bus/event_source/devices/cpu";
   static const auto event_type_pmu_formats =
       read_pmu_formats(event_type_pmu_dir / "format");
 
@@ -66,16 +64,17 @@ constexpr PerfEventDesc RawEventConfig(PerfEventAttr_config_t event,
 
   const auto& pmu_formats = event_type_pmu_formats.value();
 
-  const auto find_term_format = [&pmu_formats](const std::string& term_name) {
-    auto fmt_it = pmu_formats.find(term_name);
-    if (fmt_it == pmu_formats.end()) {
-      std::string err_msg = "Could not find '";
-      err_msg += term_name + "' format in ";
-      err_msg += event_type_pmu_dir / "format";
-      throw std::runtime_error(err_msg);
-    }
-    return fmt_it->second;
-  };
+  const auto find_term_format =
+      [&pmu_formats, &event_type_pmu_dir](const std::string& term_name) {
+        auto fmt_it = pmu_formats.find(term_name);
+        if (fmt_it == pmu_formats.end()) {
+          std::string err_msg = "Could not find '";
+          err_msg += term_name + "' format in ";
+          err_msg += event_type_pmu_dir / "format";
+          throw std::runtime_error(err_msg);
+        }
+        return fmt_it->second;
+      };
 
   static const TermFormat fmt_event = find_term_format("event");
   static const TermFormat fmt_umask = find_term_format("umask");
