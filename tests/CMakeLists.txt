@@ -33,11 +33,3 @@ catch_discover_tests(unit_tests
     PROPERTIES LABELS "unit"
     ADD_TAGS_AS_LABELS # newer feature
 )
-
-add_custom_target(run_unit_tests
-    COMMAND ${CMAKE_CTEST_COMMAND} -L "unit" --output-on-failure -j 4
-    DEPENDS unit_tests
-    WORKING_DIRECTORY ${CMAKE_BINARY_DIR}
-    VERBATIM
-    USES_TERMINAL
-)

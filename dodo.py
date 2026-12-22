@@ -101,12 +101,14 @@ def task_autorun_tests():
     # I only build the binary directory and do not re-run the config preset
     # in order to make the rebuild and retest loop faster in the steady state.
     # Theia runs the configuration preset when it is changed.
-    cmake_cmd = f"cmake --build {binary_dir} --target run_unit_tests"
+    cmd_build = f"cmake --build {binary_dir}"
+    cmd_test = f"ctest --test-dir {binary_dir} -L unit --output-on-failure -j8"
+    cmd_full = f"{cmd_build} && {cmd_test}"
     return {
         "file_dep": glob.glob("include/**/*.hpp", recursive=True)
         + glob.glob("examples/**/*.cpp", recursive=True)
         + glob.glob("tests/**/*.cpp", recursive=True),
-        "actions": [cmake_cmd],
+        "actions": [cmd_full],
         # print the process stdout and stderr without wait
         "io": {"capture": False},
     }
